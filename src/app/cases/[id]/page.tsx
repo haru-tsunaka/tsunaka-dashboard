@@ -24,34 +24,17 @@ export default async function CaseDetailPage({
   const showContacts = canSeeContacts(profile.role);
   const supabase = await createClient();
 
-  const { data: caseData } = await supabase
-    .from('cases')
-    .select('*')
-    .eq('id', id)
-    .single();
+  // 4つの問い合わせを同時に出す（順番に待つと、そのぶん遅くなる）
+  const [{ data: caseData }, { data: logs }, { data: contacts }, { data: deliverables }] = await Promise.all([
+    supabase.from('cases').select('*').eq('id', id).single(),
+    supabase.from('progress_logs').select('*').eq('case_id', id).order('created_at', { ascending: false }),
+    supabase.from('case_contacts').select('*').eq('case_id', id).order('created_at', { ascending: true }),
+    supabase.from('case_deliverables').select('*').eq('case_id', id).order('sort_order', { ascending: true }).order('created_at', { ascending: true }),
+  ]);
 
   if (!caseData) notFound();
 
   const c = caseData as Case;
-
-  const { data: logs } = await supabase
-    .from('progress_logs')
-    .select('*')
-    .eq('case_id', id)
-    .order('created_at', { ascending: false });
-
-  const { data: contacts } = await supabase
-    .from('case_contacts')
-    .select('*')
-    .eq('case_id', id)
-    .order('created_at', { ascending: true });
-
-  const { data: deliverables } = await supabase
-    .from('case_deliverables')
-    .select('*')
-    .eq('case_id', id)
-    .order('sort_order', { ascending: true })
-    .order('created_at', { ascending: true });
 
   // 経費 = 案件の「経費」欄 + 納品物の経費 + 作業ログの交通費（取消は除く）
   const deliverableExpense = ((deliverables || []) as CaseDeliverable[]).reduce((sum, d) => sum + (d.expense_amount || 0), 0);

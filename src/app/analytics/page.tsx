@@ -33,26 +33,20 @@ export default async function AnalyticsPage({
   const supabase = await createClient();
   const sp = await searchParams;
 
-  // 案件データ取得
-  const { data: cases } = await supabase
-    .from('cases')
-    .select('*')
-    .order('created_at', { ascending: true });
+  // 投資は下で使う。先に問い合わせを出しておく
+  const investmentsP = Promise.resolve(
+    supabase.from('investments').select('*').order('purchased_at', { ascending: false, nullsFirst: false })
+  );
+
+  // 案件・進捗ログ（取消除外）・納品物を同時に取得
+  const [{ data: cases }, { data: logs }, { data: deliverables }] = await Promise.all([
+    supabase.from('cases').select('*').order('created_at', { ascending: true }),
+    supabase.from('progress_logs').select('*').eq('is_cancelled', false),
+    supabase.from('case_deliverables').select('*'),
+  ]);
 
   const allCases = (cases || []) as Case[];
-
-  // 進捗ログ取得（取消除外）
-  const { data: logs } = await supabase
-    .from('progress_logs')
-    .select('*')
-    .eq('is_cancelled', false);
-
   const allLogs = (logs || []) as ProgressLog[];
-
-  // 納品物データ取得（入金済みの分で売上集計に使う）
-  const { data: deliverables } = await supabase
-    .from('case_deliverables')
-    .select('*');
 
   const allDeliverables = (deliverables || []) as CaseDeliverable[];
 
@@ -328,10 +322,7 @@ export default async function AnalyticsPage({
   const monthPacePct = Math.round((now.getDate() / daysInMonth) * 100);
 
   // --- 投資と回収（年度に関係なく、開業からの合計） ---
-  const { data: investmentData, error: investmentError } = await supabase
-    .from('investments')
-    .select('*')
-    .order('purchased_at', { ascending: false, nullsFirst: false });
+  const { data: investmentData, error: investmentError } = await investmentsP;
 
   const allInvestments = (investmentData || []) as Investment[];
   const investmentTableMissing = !!investmentError;

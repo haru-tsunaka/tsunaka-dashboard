@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
+import { cache } from 'react';
 
 export type UserRole = 'owner' | 'manager' | 'staff' | 'member';
 export type UserStatus = 'pending' | 'approved' | 'rejected';
@@ -10,8 +11,8 @@ export interface UserProfile {
   status: UserStatus;
 }
 
-/** サーバーサイドでユーザーのプロフィールを取得 */
-export async function getUserProfile(): Promise<UserProfile | null> {
+/** サーバーサイドでユーザーのプロフィールを取得（1回の表示の中では1度だけ問い合わせる） */
+export const getUserProfile = cache(async (): Promise<UserProfile | null> => {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return null;
@@ -29,7 +30,7 @@ export async function getUserProfile(): Promise<UserProfile | null> {
     role: profile.role as UserRole,
     status: profile.status as UserStatus,
   };
-}
+});
 
 /** ログイン済み + approved のプロフィールを取得。未ログインなら /login へ */
 export async function requireApprovedUser(): Promise<UserProfile> {

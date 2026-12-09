@@ -16,20 +16,11 @@ export default async function LogPage({
   const { userId } = await requireApprovedUser();
   const supabase = await createClient();
 
-  // 案件一覧（選択用）
-  const { data: cases } = await supabase
-    .from('cases')
-    .select('id, name, client_name, status')
-    .in('status', ['商談中', '準備中', '進行中', '納品済み'])
-    .order('created_at', { ascending: false });
-
-  // 直近の記録（全案件横断）
-  const { data: logs } = await supabase
-    .from('progress_logs')
-    .select('*, cases(name, client_name)')
-    .eq('user_id', userId)
-    .order('created_at', { ascending: false })
-    .limit(30);
+  // 案件一覧（選択用）と直近の記録（全案件横断）を同時に取得
+  const [{ data: cases }, { data: logs }] = await Promise.all([
+    supabase.from('cases').select('id, name, client_name, status').in('status', ['商談中', '準備中', '進行中', '納品済み']).order('created_at', { ascending: false }),
+    supabase.from('progress_logs').select('*, cases(name, client_name)').eq('user_id', userId).order('created_at', { ascending: false }).limit(30),
+  ]);
 
   async function addLog(formData: FormData) {
     'use server';

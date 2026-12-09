@@ -22,7 +22,9 @@ export async function middleware(request: NextRequest) {
     }
   );
 
-  const { data: { user } } = await supabase.auth.getUser();
+  // getClaims はログインの証明（JWT）を確かめ、期限切れなら更新する。署名鍵の設定しだいで、サーバーに聞かずに済む
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const user = claimsData?.claims?.sub ? { id: claimsData.claims.sub as string } : null;
 
   const pathname = request.nextUrl.pathname;
   const isAuthRoute = pathname.startsWith('/login') || pathname.startsWith('/api/auth');
@@ -42,28 +44,8 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  // ログイン済み → 承認チェック（/pending と /api/auth はスキップ）
-  if (user && !isAuthRoute && !isPendingRoute) {
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('role, status')
-      .eq('id', user.id)
-      .single();
-
-    // プロフィールなし or 未承認 → /pending へ
-    if (!profile || profile.status !== 'approved') {
-      const url = request.nextUrl.clone();
-      url.pathname = '/pending';
-      return NextResponse.redirect(url);
-    }
-
-    // owner 専用ページのガード
-    if ((pathname.startsWith('/analytics') || pathname.startsWith('/hours') || pathname.startsWith('/members')) && profile.role !== 'owner') {
-      const url = request.nextUrl.clone();
-      url.pathname = '/';
-      return NextResponse.redirect(url);
-    }
-  }
+  // 承認の確認と owner 専用ページの確認は、各ページの requireApprovedUser / requireOwner でしている。
+  // ここでもう一度データベースに聞くと、ページを開くたびに待ち時間が増えるので、ここではしない
 
   // approved 済みユーザーが /pending にアクセスしたら / へ
   if (user && isPendingRoute) {

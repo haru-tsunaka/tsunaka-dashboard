@@ -10,18 +10,12 @@ export default async function HoursPage() {
   await requireOwner();
   const supabase = await createClient();
 
-  const { data: cases } = await supabase
-    .from('cases')
-    .select('*')
-    .order('created_at', { ascending: false });
+  const [{ data: cases }, { data: logs }] = await Promise.all([
+    supabase.from('cases').select('*').order('created_at', { ascending: false }),
+    supabase.from('progress_logs').select('*').eq('is_cancelled', false).order('created_at', { ascending: false }),
+  ]);
 
   const allCases = (cases || []) as Case[];
-
-  const { data: logs } = await supabase
-    .from('progress_logs')
-    .select('*')
-    .eq('is_cancelled', false)
-    .order('created_at', { ascending: false });
 
   const allLogs = (logs || []) as ProgressLog[];
 
