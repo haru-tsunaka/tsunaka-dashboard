@@ -1,4 +1,5 @@
 import { WORK_PHASES, ACTIVITY_CATEGORIES } from './types';
+import { CATEGORIES } from './constants';
 
 /** 全角数字・ピリオドを半角に変換 */
 export function toHalfWidth(str: string) {
@@ -78,6 +79,12 @@ export function formatYen(amount: number | null, fallback = ''): string {
 export function phaseLabel(value: string | null): string | null {
   if (!value) return null;
   return WORK_PHASES.find((p) => p.value === value)?.label || value;
+}
+
+/** 案件カテゴリの表示名（'wedding' → 'ウエディング'） */
+export function caseCategoryLabel(value: string | null | undefined): string {
+  const v = value || 'other';
+  return CATEGORIES.find((c) => c.value === v)?.label || v;
 }
 
 export function activityCategoryLabel(value: string | null): string | null {

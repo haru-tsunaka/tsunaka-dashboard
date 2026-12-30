@@ -4,7 +4,7 @@ import { INVESTMENT_CATEGORIES, investmentBusinessAmount, type Case, type CaseDe
 import Link from 'next/link';
 import TargetForm from '@/components/TargetForm';
 import InvestmentSection from '@/components/InvestmentSection';
-import { formatYen, formatHoursH } from '@/lib/formatting';
+import { formatYen, formatHoursH, caseCategoryLabel } from '@/lib/formatting';
 import { HOURLY_RATE } from '@/lib/constants';
 import { requireOwner } from '@/lib/auth';
 
@@ -693,7 +693,7 @@ export default async function AnalyticsPage({
             <div className="space-y-2">
               {Array.from(categoryMap.entries()).map(([cat, data]) => (
                 <div key={cat} className="flex items-center justify-between py-1">
-                  <span className="text-sm">{cat}</span>
+                  <span className="text-sm">{caseCategoryLabel(cat)}</span>
                   <div className="flex items-center gap-3">
                     <span className="text-xs text-brand-muted">{data.count}件</span>
                     <span className="text-sm font-medium">{formatYen(data.revenue)}</span>

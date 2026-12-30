@@ -12,6 +12,7 @@ export const CATEGORIES = [
   { value: 'event', label: 'イベント撮影' },
   { value: 'branding', label: 'ブランディング' },
   { value: 'wedding', label: 'ウエディング' },
+  { value: 'commemorative', label: '記念撮影（七五三・成人式など）' },
   { value: 'sns', label: 'SNS運用' },
   { value: 'other', label: 'その他' },
 ];

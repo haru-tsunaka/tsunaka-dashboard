@@ -10,7 +10,7 @@ import Link from 'next/link';
 import { PAYMENT_COLORS, HOURLY_RATE } from '@/lib/constants';
 import DeleteCaseButton from '@/components/DeleteCaseButton';
 import NextActionEditor from '@/components/NextActionEditor';
-import { formatDate, formatDateTime, formatYen, formatHoursH } from '@/lib/formatting';
+import { formatDate, formatDateTime, formatYen, formatHoursH, caseCategoryLabel } from '@/lib/formatting';
 import { requireApprovedUser, canSeeFinancials, canSeeContacts } from '@/lib/auth';
 
 export default async function CaseDetailPage({
@@ -246,7 +246,7 @@ export default async function CaseDetailPage({
         {/* Client */}
         <InfoSection label="クライアント">
           <InfoGrid>
-            <InfoItem label="カテゴリ" value={c.category} />
+            <InfoItem label="カテゴリ" value={caseCategoryLabel(c.category)} />
           </InfoGrid>
           {c.description && (
             <p className="text-sm text-brand-text mt-4 whitespace-pre-wrap">{c.description}</p>
