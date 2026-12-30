@@ -301,6 +301,9 @@ export default function LogForm({
       {isTravel && (
         <div>
           <label className="block text-xs text-brand-muted mb-1.5">交通費（円）</label>
+          {!isActivity && (
+            <p className="text-[11px] text-brand-muted mb-1.5">案件の移動の交通費は、案件の「経費」にまとめて入れます。ここは空欄でOK（時間とメモだけ記録）</p>
+          )}
           <input
             type="text"
             inputMode="numeric"
