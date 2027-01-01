@@ -70,7 +70,7 @@ export default function CaseExpensesSection({
 
       {legacyTotal > 0 && (
         <p className="text-[11px] text-brand-muted mb-3">
-          ほかに、編集画面の「経費」欄にまとめて入れた {legacyTotal.toLocaleString()}円 も経費に数えています
+          ほかに、内訳ができる前にまとめて入れた {legacyTotal.toLocaleString()}円 も経費に数えています（編集画面で直せます）
         </p>
       )}
 

@@ -219,10 +219,17 @@ export default function CaseForm({
               className="form-input"
             />
           </Field>
-          <Field label="経費（円）">
-            <MoneyInput name="expenses" defaultValue={data.expenses} />
-            <p className="text-[11px] text-brand-muted mt-1">ふだんは空でOK。案件のページの「経費の内訳」に1件ずつ入れると自動で合計されます。ここに入れた額も経費に足されます</p>
-          </Field>
+          {/* 経費は案件のページの「経費の内訳」で入れる。前にここへ合計で入れた案件だけ、その欄を残す */}
+          {(initialData?.expenses || 0) > 0 ? (
+            <Field label="これまでにまとめて入れた経費（円）">
+              <MoneyInput name="expenses" defaultValue={data.expenses} />
+              <p className="text-[11px] text-brand-muted mt-1">「経費の内訳」ができる前に入れた合計です。内訳と足して数えています</p>
+            </Field>
+          ) : (
+            <Field label="経費">
+              <p className="text-sm text-brand-muted py-2">経費は、案件のページの「経費の内訳」で1件ずつ入れます（合計は自動）</p>
+            </Field>
+          )}
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Field label="入金額（円）">
