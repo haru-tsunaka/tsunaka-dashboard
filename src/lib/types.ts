@@ -83,6 +83,17 @@ export interface CaseDeliverable {
   user_id: string;
 }
 
+export interface CaseExpense {
+  id: string;
+  case_id: string;
+  label: string;
+  amount: number;
+  spent_on: string | null;
+  memo: string | null;
+  created_at: string;
+  user_id: string;
+}
+
 export const INVESTMENT_CATEGORIES = ['機材', 'PC・ソフト', '学び', 'その他'] as const;
 export type InvestmentCategory = (typeof INVESTMENT_CATEGORIES)[number];
 

@@ -221,7 +221,7 @@ export default function CaseForm({
           </Field>
           <Field label="経費（円）">
             <MoneyInput name="expenses" defaultValue={data.expenses} />
-            <p className="text-[11px] text-brand-muted mt-1">交通費・宿・撮影料など、この案件のためのお金の合計（同行者の分は除く。内訳は概要メモに）</p>
+            <p className="text-[11px] text-brand-muted mt-1">ふだんは空でOK。案件のページの「経費の内訳」に1件ずつ入れると自動で合計されます。ここに入れた額も経費に足されます</p>
           </Field>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

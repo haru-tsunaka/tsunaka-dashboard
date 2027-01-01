@@ -39,10 +39,11 @@ export default async function AnalyticsPage({
   );
 
   // 案件・進捗ログ（取消除外）・納品物を同時に取得
-  const [{ data: cases }, { data: logs }, { data: deliverables }] = await Promise.all([
+  const [{ data: cases }, { data: logs }, { data: deliverables }, { data: expenseItems }] = await Promise.all([
     supabase.from('cases').select('*').order('created_at', { ascending: true }),
     supabase.from('progress_logs').select('*').eq('is_cancelled', false),
     supabase.from('case_deliverables').select('*'),
+    supabase.from('case_expenses').select('case_id, amount'),
   ]);
 
   const allCases = (cases || []) as Case[];
@@ -69,7 +70,11 @@ export default async function AnalyticsPage({
     return c.payment_amount || 0;
   }
 
-  // 案件の経費 = 案件の「経費」欄 + 納品物の経費 + 作業ログの交通費
+  // 案件の経費 = 案件の「経費」欄 + 経費の内訳 + 納品物の経費 + 作業ログの交通費
+  const itemExpenseByCaseId = new Map<string, number>();
+  ((expenseItems || []) as { case_id: string; amount: number }[]).forEach((e) => {
+    itemExpenseByCaseId.set(e.case_id, (itemExpenseByCaseId.get(e.case_id) || 0) + (e.amount || 0));
+  });
   const deliverableExpenseByCaseId = new Map<string, number>();
   allDeliverables.forEach((d) => {
     deliverableExpenseByCaseId.set(d.case_id, (deliverableExpenseByCaseId.get(d.case_id) || 0) + (d.expense_amount || 0));
@@ -80,7 +85,7 @@ export default async function AnalyticsPage({
     logExpenseByCaseId.set(log.case_id, (logExpenseByCaseId.get(log.case_id) || 0) + (Number(log.expense_amount) || 0));
   });
   function getCaseExpense(c: Case): number {
-    return (c.expenses || 0) + (deliverableExpenseByCaseId.get(c.id) || 0) + (logExpenseByCaseId.get(c.id) || 0);
+    return (c.expenses || 0) + (itemExpenseByCaseId.get(c.id) || 0) + (deliverableExpenseByCaseId.get(c.id) || 0) + (logExpenseByCaseId.get(c.id) || 0);
   }
 
   // 活動（運営）ログの交通費：案件にひもづかない経費

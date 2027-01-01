@@ -1,11 +1,12 @@
 import { notFound, redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
-import type { Case, CaseContact, CaseDeliverable, ProgressLog } from '@/lib/types';
+import type { Case, CaseContact, CaseDeliverable, CaseExpense, ProgressLog } from '@/lib/types';
 import StatusBadge from '@/components/StatusBadge';
 import ProgressLogSection from '@/components/ProgressLog';
 import ContactSection from '@/components/ContactSection';
 import DeliverablesSection from '@/components/DeliverablesSection';
+import CaseExpensesSection from '@/components/CaseExpensesSection';
 import Link from 'next/link';
 import { PAYMENT_COLORS, HOURLY_RATE } from '@/lib/constants';
 import DeleteCaseButton from '@/components/DeleteCaseButton';
@@ -24,24 +25,27 @@ export default async function CaseDetailPage({
   const showContacts = canSeeContacts(profile.role);
   const supabase = await createClient();
 
-  // 4つの問い合わせを同時に出す（順番に待つと、そのぶん遅くなる）
-  const [{ data: caseData }, { data: logs }, { data: contacts }, { data: deliverables }] = await Promise.all([
+  // 問い合わせを同時に出す（順番に待つと、そのぶん遅くなる）
+  const [{ data: caseData }, { data: logs }, { data: contacts }, { data: deliverables }, { data: expenseItems }] = await Promise.all([
     supabase.from('cases').select('*').eq('id', id).single(),
     supabase.from('progress_logs').select('*').eq('case_id', id).order('created_at', { ascending: false }),
     supabase.from('case_contacts').select('*').eq('case_id', id).order('created_at', { ascending: true }),
     supabase.from('case_deliverables').select('*').eq('case_id', id).order('sort_order', { ascending: true }).order('created_at', { ascending: true }),
+    supabase.from('case_expenses').select('*').eq('case_id', id).order('spent_on', { ascending: true, nullsFirst: false }).order('created_at', { ascending: true }),
   ]);
 
   if (!caseData) notFound();
 
   const c = caseData as Case;
 
-  // 経費 = 案件の「経費」欄 + 納品物の経費 + 作業ログの交通費（取消は除く）
+  // 経費 = 案件の「経費」欄 + 経費の内訳 + 納品物の経費 + 作業ログの交通費（取消は除く）
+  const caseExpenses = (expenseItems || []) as CaseExpense[];
+  const itemsExpense = caseExpenses.reduce((sum, e) => sum + (e.amount || 0), 0);
   const deliverableExpense = ((deliverables || []) as CaseDeliverable[]).reduce((sum, d) => sum + (d.expense_amount || 0), 0);
   const logExpense = ((logs || []) as ProgressLog[])
     .filter((l) => !l.is_cancelled)
     .reduce((sum, l) => sum + (Number(l.expense_amount) || 0), 0);
-  const totalCaseExpense = (c.expenses || 0) + deliverableExpense + logExpense;
+  const totalCaseExpense = (c.expenses || 0) + itemsExpense + deliverableExpense + logExpense;
 
   async function cancelLog(formData: FormData) {
     'use server';
@@ -157,6 +161,48 @@ export default async function CaseDetailPage({
     const deliverableId = formData.get('deliverable_id') as string;
     await supabase.from('case_deliverables').delete().eq('id', deliverableId);
     revalidatePath(`/cases/${id}`);
+  }
+
+  function readExpenseForm(formData: FormData) {
+    const amount = Number(formData.get('expense_amount')) || 0;
+    return {
+      label: ((formData.get('expense_label') as string) || '').trim(),
+      amount,
+      spent_on: (formData.get('expense_spent_on') as string) || null,
+      memo: ((formData.get('expense_memo') as string) || '').trim() || null,
+    };
+  }
+
+  async function addExpense(formData: FormData) {
+    'use server';
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) redirect('/login');
+    const item = readExpenseForm(formData);
+    if (!item.label) return;
+    await supabase.from('case_expenses').insert({ ...item, case_id: id, user_id: user.id });
+    revalidatePath(`/cases/${id}`);
+    revalidatePath('/analytics');
+  }
+
+  async function updateExpense(formData: FormData) {
+    'use server';
+    const supabase = await createClient();
+    const expenseId = formData.get('expense_id') as string;
+    const item = readExpenseForm(formData);
+    if (!item.label) return;
+    await supabase.from('case_expenses').update(item).eq('id', expenseId);
+    revalidatePath(`/cases/${id}`);
+    revalidatePath('/analytics');
+  }
+
+  async function deleteExpense(formData: FormData) {
+    'use server';
+    const supabase = await createClient();
+    const expenseId = formData.get('expense_id') as string;
+    await supabase.from('case_expenses').delete().eq('id', expenseId);
+    revalidatePath(`/cases/${id}`);
+    revalidatePath('/analytics');
   }
 
   async function updateNextAction(formData: FormData) {
@@ -369,6 +415,17 @@ export default async function CaseDetailPage({
             )}
             <InfoItem label="入金日" value={c.payment_date ? formatDate(c.payment_date) : '未入金'} />
           </InfoGrid>
+        </InfoSection>}
+
+        {/* 経費の内訳 */}
+        {showFinancials && <InfoSection label="経費の内訳">
+          <CaseExpensesSection
+            expenses={caseExpenses}
+            legacyTotal={c.expenses || 0}
+            addAction={addExpense}
+            updateAction={updateExpense}
+            deleteAction={deleteExpense}
+          />
         </InfoSection>}
 
         {/* Next Action */}
