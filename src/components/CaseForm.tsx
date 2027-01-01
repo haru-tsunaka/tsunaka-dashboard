@@ -227,7 +227,7 @@ export default function CaseForm({
             </Field>
           ) : (
             <Field label="経費">
-              <p className="text-sm text-brand-muted py-2">経費は、案件のページの「経費の内訳」で1件ずつ入れます（合計は自動）</p>
+              <p className="text-sm text-brand-muted py-2">経費は、おもいのページの「経費の内訳」で1件ずつ入れます（合計は自動）</p>
             </Field>
           )}
         </div>
