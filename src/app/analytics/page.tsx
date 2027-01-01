@@ -181,7 +181,12 @@ export default async function AnalyticsPage({
     .reduce((sum, c) => sum + getCaseExpense(c), 0) + annualOpsExpenses;
 
   const annualProfit = annualRevenue - annualExpenses;
-  const annualProgress = annualTarget > 0 ? Math.min((annualRevenue / annualTarget) * 100, 100) : 0;
+
+  // 2027年からは、年間目標を粗利で測る（交通費などはいただいても手元に残らないため）。2026年までは売上のまま
+  const targetIsProfit = selectedYear >= 2027;
+  const targetBasisLabel = targetIsProfit ? '粗利' : '売上';
+  const annualActual = targetIsProfit ? annualProfit : annualRevenue;
+  const annualProgress = annualTarget > 0 ? Math.min((Math.max(annualActual, 0) / annualTarget) * 100, 100) : 0;
 
   // 今月の実績（今年のみ、deliverable単位で月振り分け）
   let monthlyRevenue = 0;
@@ -207,7 +212,6 @@ export default async function AnalyticsPage({
       });
   }
 
-  const monthlyProgress = monthlyTarget > 0 ? Math.min((monthlyRevenue / monthlyTarget) * 100, 100) : 0;
 
   // パイプライン（全案件、年度関係なし）
   const pipeline = {
@@ -285,6 +289,13 @@ export default async function AnalyticsPage({
       monthlyMap.set(key, { ...existing, expenses: existing.expenses + (Number(l.expense_amount) || 0) });
     }
   });
+
+  // 今月の実績（目標と同じ物差しで。粗利なら、今月入金のおもいの経費と今月の運営の交通費を引く）
+  const currentMonthEntry = monthlyMap.get(`${currentYear}-${String(currentMonth).padStart(2, '0')}`);
+  const monthlyActual = targetIsProfit
+    ? (currentMonthEntry ? currentMonthEntry.revenue - currentMonthEntry.expenses : 0)
+    : monthlyRevenue;
+  const monthlyProgress = monthlyTarget > 0 ? Math.min((Math.max(monthlyActual, 0) / monthlyTarget) * 100, 100) : 0;
 
   // 概要
   const totalCases = yearCases.length;
@@ -449,14 +460,14 @@ export default async function AnalyticsPage({
 
       {/* 年間目標 */}
       <div className="bg-white rounded-lg border border-brand-border p-6 mb-6">
-        <SectionLabel label="年間目標" />
+        <SectionLabel label={`年間目標（${targetBasisLabel}）`} />
         {annualTarget > 0 ? (
           <>
             <div className="mb-4">
               <div className="flex items-end justify-between mb-2">
                 <span className="text-sm text-brand-muted">{selectedYear}年</span>
                 <span className="text-sm font-medium">
-                  {formatYen(annualRevenue)} / {formatYen(annualTarget)}
+                  {targetBasisLabel} {formatYen(annualActual)} / {formatYen(annualTarget)}
                 </span>
               </div>
               <div className="relative w-full bg-gray-100 rounded-full h-4">
@@ -493,18 +504,18 @@ export default async function AnalyticsPage({
           </div>
         )}
         {/* 目標設定 */}
-        <TargetForm year={selectedYear} currentTarget={annualTarget} action={setTarget} />
+        <TargetForm year={selectedYear} currentTarget={annualTarget} action={setTarget} basisLabel={targetBasisLabel} />
       </div>
 
       {/* 今月（今年のみ表示） */}
       {isCurrentYear && monthlyTarget > 0 && (
         <div className="bg-white rounded-lg border border-brand-border p-6 mb-6">
-          <SectionLabel label="今月" />
+          <SectionLabel label={`今月（${targetBasisLabel}）`} />
           <div className="mb-4">
             <div className="flex items-end justify-between mb-2">
               <span className="text-sm text-brand-muted">{currentMonth}月</span>
               <span className="text-sm font-medium">
-                {formatYen(monthlyRevenue)} / {formatYen(monthlyTarget)}
+                {formatYen(monthlyActual)} / {formatYen(monthlyTarget)}
               </span>
             </div>
             <div className="relative w-full bg-gray-100 rounded-full h-4">
@@ -520,7 +531,7 @@ export default async function AnalyticsPage({
             <div className="flex items-center justify-between mt-1">
               <p className="text-[10px] text-red-400">目安 {monthPacePct}%</p>
               <p className="text-xs text-brand-muted">
-                あと {formatYen(Math.max(monthlyTarget - monthlyRevenue, 0))}
+                あと {formatYen(Math.max(monthlyTarget - monthlyActual, 0))}
               </p>
             </div>
           </div>
