@@ -14,6 +14,16 @@ import NextActionEditor from '@/components/NextActionEditor';
 import { formatDate, formatDateTime, formatYen, formatHoursH, caseCategoryLabel } from '@/lib/formatting';
 import { requireApprovedUser, canSeeFinancials, canSeeContacts } from '@/lib/auth';
 
+// 経費の内訳のフォームを読む（サーバーアクションから呼ぶので、コンポーネントの外に置く）
+function readExpenseForm(formData: FormData) {
+  return {
+    label: ((formData.get('expense_label') as string) || '').trim(),
+    amount: Number(formData.get('expense_amount')) || 0,
+    spent_on: (formData.get('expense_spent_on') as string) || null,
+    memo: ((formData.get('expense_memo') as string) || '').trim() || null,
+  };
+}
+
 export default async function CaseDetailPage({
   params,
 }: {
@@ -161,16 +171,6 @@ export default async function CaseDetailPage({
     const deliverableId = formData.get('deliverable_id') as string;
     await supabase.from('case_deliverables').delete().eq('id', deliverableId);
     revalidatePath(`/cases/${id}`);
-  }
-
-  function readExpenseForm(formData: FormData) {
-    const amount = Number(formData.get('expense_amount')) || 0;
-    return {
-      label: ((formData.get('expense_label') as string) || '').trim(),
-      amount,
-      spent_on: (formData.get('expense_spent_on') as string) || null,
-      memo: ((formData.get('expense_memo') as string) || '').trim() || null,
-    };
   }
 
   async function addExpense(formData: FormData) {
