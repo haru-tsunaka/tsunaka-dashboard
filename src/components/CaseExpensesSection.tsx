@@ -149,7 +149,7 @@ function ExpenseForm({
         </div>
         <div className="sm:col-span-2">
           <label className="block text-xs text-brand-muted mb-1">メモ</label>
-          <input name="expense_memo" defaultValue={expense?.memo || ''} className="form-input" placeholder="例: えきねっと・セゾンで払った" />
+          <input name="expense_memo" defaultValue={expense?.memo || ''} className="form-input" placeholder="例: 2人分の半分／現金・領収書あり" />
         </div>
       </div>
 
