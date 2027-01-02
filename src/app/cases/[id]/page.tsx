@@ -1,5 +1,5 @@
 import { notFound, redirect } from 'next/navigation';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, refresh } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import type { Case, CaseContact, CaseDeliverable, CaseExpense, ProgressLog } from '@/lib/types';
 import StatusBadge from '@/components/StatusBadge';
@@ -63,6 +63,7 @@ export default async function CaseDetailPage({
     const logId = formData.get('log_id') as string;
     await supabase.from('progress_logs').update({ is_cancelled: true }).eq('id', logId);
     revalidatePath(`/cases/${id}`);
+    refresh(); // 今ひらいている画面にもすぐ反映させる
   }
 
   async function addContact(formData: FormData) {
@@ -84,6 +85,7 @@ export default async function CaseDetailPage({
     });
 
     revalidatePath(`/cases/${id}`);
+    refresh(); // 今ひらいている画面にもすぐ反映させる
   }
 
   async function updateContact(formData: FormData) {
@@ -100,6 +102,7 @@ export default async function CaseDetailPage({
       memo: (formData.get('contact_memo') as string) || null,
     }).eq('id', contactId);
     revalidatePath(`/cases/${id}`);
+    refresh(); // 今ひらいている画面にもすぐ反映させる
   }
 
   async function deleteContact(formData: FormData) {
@@ -108,6 +111,7 @@ export default async function CaseDetailPage({
     const contactId = formData.get('contact_id') as string;
     await supabase.from('case_contacts').delete().eq('id', contactId);
     revalidatePath(`/cases/${id}`);
+    refresh(); // 今ひらいている画面にもすぐ反映させる
   }
 
   async function addDeliverable(formData: FormData) {
@@ -133,6 +137,7 @@ export default async function CaseDetailPage({
     });
 
     revalidatePath(`/cases/${id}`);
+    refresh(); // 今ひらいている画面にもすぐ反映させる
   }
 
   async function updateDeliverable(formData: FormData) {
@@ -163,6 +168,7 @@ export default async function CaseDetailPage({
     }).eq('id', deliverableId);
 
     revalidatePath(`/cases/${id}`);
+    refresh(); // 今ひらいている画面にもすぐ反映させる
   }
 
   async function deleteDeliverable(formData: FormData) {
@@ -171,6 +177,7 @@ export default async function CaseDetailPage({
     const deliverableId = formData.get('deliverable_id') as string;
     await supabase.from('case_deliverables').delete().eq('id', deliverableId);
     revalidatePath(`/cases/${id}`);
+    refresh(); // 今ひらいている画面にもすぐ反映させる
   }
 
   async function addExpense(formData: FormData) {
@@ -182,6 +189,7 @@ export default async function CaseDetailPage({
     if (!item.label) return;
     await supabase.from('case_expenses').insert({ ...item, case_id: id, user_id: user.id });
     revalidatePath(`/cases/${id}`);
+    refresh(); // 今ひらいている画面にもすぐ反映させる
     revalidatePath('/analytics');
   }
 
@@ -193,6 +201,7 @@ export default async function CaseDetailPage({
     if (!item.label) return;
     await supabase.from('case_expenses').update(item).eq('id', expenseId);
     revalidatePath(`/cases/${id}`);
+    refresh(); // 今ひらいている画面にもすぐ反映させる
     revalidatePath('/analytics');
   }
 
@@ -202,6 +211,7 @@ export default async function CaseDetailPage({
     const expenseId = formData.get('expense_id') as string;
     await supabase.from('case_expenses').delete().eq('id', expenseId);
     revalidatePath(`/cases/${id}`);
+    refresh(); // 今ひらいている画面にもすぐ反映させる
     revalidatePath('/analytics');
   }
 
@@ -214,6 +224,7 @@ export default async function CaseDetailPage({
       next_action_memo: (formData.get('next_action_memo') as string) || null,
     }).eq('id', id);
     revalidatePath(`/cases/${id}`);
+    refresh(); // 今ひらいている画面にもすぐ反映させる
     revalidatePath('/');
   }
 
@@ -242,6 +253,7 @@ export default async function CaseDetailPage({
       }).eq('id', id);
 
       revalidatePath(`/cases/${id}`);
+    refresh(); // 今ひらいている画面にもすぐ反映させる
       revalidatePath('/');
 
       // きろくページへリダイレクト（内容を引き継ぎ）
@@ -251,6 +263,7 @@ export default async function CaseDetailPage({
     }
 
     revalidatePath(`/cases/${id}`);
+    refresh(); // 今ひらいている画面にもすぐ反映させる
     revalidatePath('/');
   }
 
