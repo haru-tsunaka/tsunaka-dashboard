@@ -11,6 +11,8 @@ export const PAYMENT_STATUSES: PaymentStatus[] = [
 export const CATEGORIES = [
   { value: 'event', label: 'イベント撮影' },
   { value: 'branding', label: 'ブランディング' },
+  { value: 'pr_video', label: 'PR映像' },
+  { value: 'mv', label: 'MV・作品' },
   { value: 'wedding', label: 'ウエディング' },
   { value: 'commemorative', label: '記念撮影（七五三・成人式など）' },
   { value: 'sns', label: 'SNS運用' },
