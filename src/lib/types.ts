@@ -90,9 +90,19 @@ export interface CaseExpense {
   amount: number;
   spent_on: string | null;
   memo: string | null;
+  /** 支払い：paid 払った／unpaid まだ（現地払いなど）／household 家計から立て替え（まだ戻していない） */
+  payment_status: ExpensePaymentStatus;
   created_at: string;
   user_id: string;
 }
+
+export type ExpensePaymentStatus = 'paid' | 'unpaid' | 'household';
+
+export const EXPENSE_PAYMENT_STATUSES: { value: ExpensePaymentStatus; label: string; hint: string }[] = [
+  { value: 'paid', label: '払った', hint: '繋叶のカード・口座で払い済み' },
+  { value: 'unpaid', label: 'まだ', hint: '予約だけ・現地払いなど' },
+  { value: 'household', label: '家計から立て替え', hint: '繋叶から戻したら「払った」に' },
+];
 
 export const INVESTMENT_CATEGORIES = ['機材', 'PC・ソフト', '学び', 'その他'] as const;
 export type InvestmentCategory = (typeof INVESTMENT_CATEGORIES)[number];

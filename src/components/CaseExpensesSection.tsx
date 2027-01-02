@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import type { CaseExpense } from '@/lib/types';
+import { EXPENSE_PAYMENT_STATUSES, type CaseExpense } from '@/lib/types';
 import MoneyInput from './MoneyInput';
 import SubmitButton from './SubmitButton';
 
@@ -23,9 +23,22 @@ export default function CaseExpensesSection({
   const [editingId, setEditingId] = useState<string | null>(null);
 
   const itemsTotal = expenses.reduce((sum, e) => sum + (e.amount || 0), 0);
+  // まだ払っていない分と、家計へ戻していない分（古いデータで payment_status がないものは払い済み）
+  const unpaidTotal = expenses.filter((e) => e.payment_status === 'unpaid').reduce((sum, e) => sum + (e.amount || 0), 0);
+  const householdTotal = expenses.filter((e) => e.payment_status === 'household').reduce((sum, e) => sum + (e.amount || 0), 0);
 
   return (
     <div>
+      {(unpaidTotal > 0 || householdTotal > 0) && (
+        <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs mb-2">
+          {unpaidTotal > 0 && (
+            <span className="text-brand-muted">まだ払っていない <span className="font-bold text-navy">{unpaidTotal.toLocaleString()}円</span></span>
+          )}
+          {householdTotal > 0 && (
+            <span className="text-brand-muted">家計へ戻していない <span className="font-bold text-navy">{householdTotal.toLocaleString()}円</span></span>
+          )}
+        </div>
+      )}
       {expenses.length > 0 ? (
         <div className="bg-white rounded-lg border border-brand-border divide-y divide-brand-border mb-3">
           {expenses.map((e) =>
@@ -49,6 +62,11 @@ export default function CaseExpensesSection({
                   <p className="truncate">{e.label}</p>
                   {e.memo && <p className="text-[11px] text-brand-muted truncate">{e.memo}</p>}
                 </div>
+                {e.payment_status && e.payment_status !== 'paid' && (
+                  <span className="shrink-0 text-[10px] text-navy border border-navy/30 rounded px-1.5 py-0.5">
+                    {e.payment_status === 'unpaid' ? 'まだ' : '立て替え'}
+                  </span>
+                )}
                 <span className="font-medium shrink-0">{e.amount.toLocaleString()}円</span>
                 <button
                   onClick={() => setEditingId(e.id)}
@@ -132,6 +150,27 @@ function ExpenseForm({
         <div className="sm:col-span-2">
           <label className="block text-xs text-brand-muted mb-1">メモ</label>
           <input name="expense_memo" defaultValue={expense?.memo || ''} className="form-input" placeholder="例: えきねっと・セゾンで払った" />
+        </div>
+      </div>
+
+      <div>
+        <label className="block text-xs text-brand-muted mb-1">支払い</label>
+        <div className="flex flex-wrap gap-x-5 gap-y-2">
+          {EXPENSE_PAYMENT_STATUSES.map((s) => (
+            <label key={s.value} className="flex items-start gap-1.5 text-sm cursor-pointer">
+              <input
+                type="radio"
+                name="expense_payment_status"
+                value={s.value}
+                defaultChecked={(expense?.payment_status || 'paid') === s.value}
+                className="mt-1 accent-navy"
+              />
+              <span>
+                {s.label}
+                <span className="block text-[10px] text-brand-muted leading-tight">{s.hint}</span>
+              </span>
+            </label>
+          ))}
         </div>
       </div>
 

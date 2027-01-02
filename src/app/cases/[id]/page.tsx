@@ -1,7 +1,7 @@
 import { notFound, redirect } from 'next/navigation';
 import { revalidatePath, refresh } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
-import type { Case, CaseContact, CaseDeliverable, CaseExpense, ProgressLog } from '@/lib/types';
+import type { Case, CaseContact, CaseDeliverable, CaseExpense, ExpensePaymentStatus, ProgressLog } from '@/lib/types';
 import StatusBadge from '@/components/StatusBadge';
 import ProgressLogSection from '@/components/ProgressLog';
 import ContactSection from '@/components/ContactSection';
@@ -21,6 +21,9 @@ function readExpenseForm(formData: FormData) {
     amount: Number(formData.get('expense_amount')) || 0,
     spent_on: (formData.get('expense_spent_on') as string) || null,
     memo: ((formData.get('expense_memo') as string) || '').trim() || null,
+    payment_status: (['paid', 'unpaid', 'household'].includes(formData.get('expense_payment_status') as string)
+      ? formData.get('expense_payment_status')
+      : 'paid') as ExpensePaymentStatus,
   };
 }
 
